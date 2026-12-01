@@ -1,0 +1,2748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TS2Wasm Studio — TypeScript to WebAssembly IDE</title>
+  <style>
+    :root {
+      --bg-page: #ffffff;
+      --bg-surface: #f8fafc;
+      --bg-surface-hover: #f1f5f9;
+      --bg-active: #eff6ff;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --wasm-purple: #654ff0;
+      --wasm-purple-bg: #f3f1fe;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --error: #dc2626;
+      --error-bg: #fef2f2;
+      --warn: #d97706;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg-page);
+    }
+
+    /* Top Header */
+    .topbar {
+      height: 56px;
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-page);
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .badge-ts {
+      background: #3178c6;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 11px;
+      padding: 4px 6px;
+      border-radius: 5px;
+      letter-spacing: 0.02em;
+    }
+
+    .badge-arrow {
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .badge-wasm {
+      background: var(--wasm-purple);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 11px;
+      padding: 4px 6px;
+      border-radius: 5px;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 650;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .brand-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      border-left: 1px solid var(--border);
+      padding-left: 10px;
+      display: none;
+    }
+
+    @media (min-width: 1040px) {
+      .brand-subtitle { display: inline-block; }
+    }
+
+    .toolbar-center {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .toolbar-center::-webkit-scrollbar {
+      display: none;
+    }
+
+    .example-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .example-pills {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-surface);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .example-pill {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .example-pill:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.7);
+    }
+
+    .example-pill.active {
+      background: #ffffff;
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+      font-weight: 600;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 7px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 550;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-primary);
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-surface);
+      border-color: var(--border-strong);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .shortcut-hint {
+      font-size: 11px;
+      opacity: 0.8;
+      font-weight: 400;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    /* Main IDE Workspace */
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      background: var(--bg-page);
+    }
+
+    .pane-editor {
+      flex: 1.15;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      border-right: 1px solid var(--border);
+      background: #ffffff;
+    }
+
+    .pane-output {
+      flex: 0.95;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: #ffffff;
+    }
+
+    @media (max-width: 860px) {
+      .workspace {
+        flex-direction: column;
+      }
+      .pane-editor {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        flex: 1;
+      }
+      .pane-output {
+        flex: 1;
+      }
+    }
+
+    /* Pane Sub-headers / Tabs */
+    .pane-header {
+      height: 40px;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 100%;
+    }
+
+    .tab-btn {
+      position: relative;
+      height: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 0 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      color: var(--text-primary);
+      font-weight: 600;
+      background: #ffffff;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+
+    .tab-btn.active::after {
+      content: "";
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: #ffffff;
+    }
+
+    .tab-btn.active::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    .file-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #3178c6;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-secondary);
+    }
+
+    .status-pill.ok {
+      color: var(--success);
+      background: var(--success-bg);
+      border-color: #a7f3d0;
+    }
+
+    .status-pill.err {
+      color: var(--error);
+      background: var(--error-bg);
+      border-color: #fecaca;
+    }
+
+    /* Code Editor */
+    .editor-container {
+      position: relative;
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    .line-numbers {
+      width: 48px;
+      padding: 14px 10px 14px 0;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--text-muted);
+      background: #ffffff;
+      border-right: 1px solid #f1f5f9;
+      user-select: none;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .editor-stage {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .code-highlight,
+    .code-input {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 14px 16px;
+      border: none;
+      outline: none;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.6;
+      tab-size: 2;
+      white-space: pre;
+      overflow: auto;
+      box-sizing: border-box;
+    }
+
+    .code-highlight {
+      pointer-events: none;
+      color: var(--text-primary);
+      background: transparent;
+      z-index: 1;
+    }
+
+    .code-input {
+      color: transparent;
+      caret-color: var(--text-primary);
+      background: transparent;
+      resize: none;
+      z-index: 2;
+    }
+
+    .code-input::selection {
+      background: rgba(37, 99, 235, 0.18);
+    }
+
+    /* Syntax Highlight Tokens (Light IDE theme) */
+    .tok-kw { color: #7c3aed; font-weight: 500; }
+    .tok-type { color: #0284c7; }
+    .tok-fn { color: #2563eb; }
+    .tok-num { color: #d97706; }
+    .tok-str { color: #059669; }
+    .tok-com { color: #94a3b8; font-style: italic; }
+    .tok-op { color: #475569; }
+
+    /* Editor Footer */
+    .editor-footer {
+      height: 28px;
+      min-height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .footer-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* Output Pane Content */
+    .output-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: #ffffff;
+    }
+
+    .tab-panel {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    .console-scroll {
+      flex: 1;
+      overflow: auto;
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      background: #ffffff;
+    }
+
+    .console-empty {
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      padding: 20px 6px;
+    }
+
+    .log-entry {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 5px 8px;
+      border-radius: 5px;
+      border-bottom: 1px solid #f8fafc;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .log-entry.log-info {
+      color: var(--text-secondary);
+      background: var(--bg-surface);
+      margin-bottom: 6px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+    }
+
+    .log-entry.log-stdout {
+      color: var(--text-primary);
+    }
+
+    .log-entry.log-result {
+      color: var(--success);
+      background: var(--success-bg);
+      margin-top: 6px;
+    }
+
+    .log-entry.log-error {
+      color: var(--error);
+      background: var(--error-bg);
+      border: 1px solid #fecaca;
+    }
+
+    .log-prefix {
+      color: var(--text-muted);
+      user-select: none;
+      flex-shrink: 0;
+      font-size: 11px;
+      margin-top: 2px;
+    }
+
+    /* Interactive Export Runner Bar */
+    .export-runner {
+      border-top: 1px solid var(--border);
+      background: var(--bg-surface);
+      padding: 10px 14px;
+    }
+
+    .export-runner-title {
+      font-size: 11px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .export-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
+    .export-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+
+    .export-sig {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--wasm-purple);
+    }
+
+    .export-arg-input {
+      width: 68px;
+      height: 26px;
+      padding: 0 6px;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-primary);
+      background: #ffffff;
+    }
+
+    .export-call-btn {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 4px;
+      border: 1px solid var(--accent);
+      background: var(--bg-active);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .export-call-btn:hover {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .export-ret {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--success);
+      margin-left: auto;
+    }
+
+    /* WAT & Hex Viewer */
+    .code-viewer {
+      flex: 1;
+      overflow: auto;
+      margin: 0;
+      padding: 14px 16px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--text-primary);
+      background: #ffffff;
+      white-space: pre;
+    }
+
+    .binary-meta {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-surface);
+    }
+
+    .meta-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+
+    .meta-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .meta-value {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    .icon-svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">
+          <span class="badge-ts">TS</span>
+          <span class="badge-arrow">→</span>
+          <span class="badge-wasm">WASM</span>
+        </div>
+        <span class="brand-title">TS2Wasm Studio</span>
+        <span class="brand-subtitle">In-Browser TypeScript-to-WebAssembly Compiler</span>
+      </div>
+
+      <div class="toolbar-center">
+        <span class="example-label">Examples:</span>
+        <div class="example-pills" id="examplePills"></div>
+      </div>
+
+      <div class="toolbar-actions">
+        <button class="btn" id="clearConsoleBtn" title="Clear console output">
+          Clear
+        </button>
+        <button class="btn" id="downloadWasmBtn" disabled title="Download compiled .wasm binary">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          .wasm
+        </button>
+        <button class="btn btn-primary" id="runBtn">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+          Compile &amp; Run
+          <span class="shortcut-hint">Ctrl+↵</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Split IDE -->
+    <main class="workspace">
+      <!-- Left: Code Editor -->
+      <section class="pane-editor">
+        <div class="pane-header">
+          <div class="tabs">
+            <button class="tab-btn active" type="button">
+              <span class="file-dot"></span>
+              <span id="activeFilename">fibonacci.ts</span>
+            </button>
+          </div>
+          <span class="status-pill" id="compileStatus">Ready</span>
+        </div>
+
+        <div class="editor-container">
+          <div class="line-numbers" id="lineNumbers">1</div>
+          <div class="editor-stage">
+            <pre class="code-highlight" id="codeHighlight" aria-hidden="true"></pre>
+            <textarea
+              class="code-input"
+              id="codeInput"
+              spellcheck="false"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+            ></textarea>
+          </div>
+        </div>
+
+        <footer class="editor-footer">
+          <div class="footer-group">
+            <span id="cursorPos">Ln 1, Col 1</span>
+            <span>Types: i32, f64, bool, void</span>
+          </div>
+          <div class="footer-group">
+            <span>Target: wasm32-unknown</span>
+            <span>Spec: WebAssembly 1.0</span>
+          </div>
+        </footer>
+      </section>
+
+      <!-- Right: Console & Wasm Inspectors -->
+      <section class="pane-output">
+        <div class="pane-header">
+          <div class="tabs" id="outputTabs">
+            <button class="tab-btn active" data-tab="console" type="button">Console Output</button>
+            <button class="tab-btn" data-tab="wat" type="button">WAT (Text)</button>
+            <button class="tab-btn" data-tab="binary" type="button">Binary &amp; Exports</button>
+          </div>
+          <span class="status-pill" id="metricsBadge">0 bytes</span>
+        </div>
+
+        <div class="output-body">
+          <!-- Console Tab -->
+          <div class="tab-panel active" id="panel-console">
+            <div class="console-scroll" id="consoleOutput">
+              <div class="console-empty">
+                Click <strong>Compile &amp; Run</strong> (or press Ctrl+Enter) to compile TypeScript to a WebAssembly binary and execute it.
+              </div>
+            </div>
+            <div class="export-runner" id="exportRunner" style="display: none;">
+              <div class="export-runner-title">
+                <span>Exported Wasm Functions</span>
+                <span style="font-weight: 400; text-transform: none;">Invoke directly from JS</span>
+              </div>
+              <div class="export-list" id="exportList"></div>
+            </div>
+          </div>
+
+          <!-- WAT Tab -->
+          <div class="tab-panel" id="panel-wat">
+            <pre class="code-viewer" id="watViewer">; Compile a module to inspect WebAssembly Text (WAT) output.</pre>
+          </div>
+
+          <!-- Binary Hex & Stats Tab -->
+          <div class="tab-panel" id="panel-binary">
+            <div class="binary-meta">
+              <div class="meta-card">
+                <div class="meta-label">Binary Size</div>
+                <div class="meta-value" id="metaSize">—</div>
+              </div>
+              <div class="meta-card">
+                <div class="meta-label">Compile Time</div>
+                <div class="meta-value" id="metaCompileTime">—</div>
+              </div>
+              <div class="meta-card">
+                <div class="meta-label">Validation</div>
+                <div class="meta-value" id="metaValid">—</div>
+              </div>
+            </div>
+            <pre class="code-viewer" id="hexViewer">Compile a module to inspect raw .wasm binary bytes.</pre>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CODE EXAMPLES
+    // =========================================================================
+    const EXAMPLES = [
+      {
+        id: "fibonacci",
+        name: "Fibonacci",
+        filename: "fibonacci.ts",
+        code: `// Recursive & iterative Fibonacci compiled to native Wasm i32 ops
+export function fibRecursive(n: i32): i32 {
+  if (n <= 1) {
+    return n;
+  }
+  return fibRecursive(n - 1) + fibRecursive(n - 2);
+}
+
+export function fibIterative(n: i32): i32 {
+  let a: i32 = 0;
+  let b: i32 = 1;
+  for (let i: i32 = 0; i < n; i++) {
+    let next: i32 = a + b;
+    a = b;
+    b = next;
+  }
+  return a;
+}
+
+export function main(): i32 {
+  console.log("=== Fibonacci in WebAssembly ===");
+  for (let i: i32 = 0; i <= 10; i++) {
+    console.log("fib(", i, ") =", fibIterative(i));
+  }
+  const r: i32 = fibRecursive(22);
+  console.log("fibRecursive(22) =", r);
+  return r;
+}`
+      },
+      {
+        id: "primes",
+        name: "Prime Sieve",
+        filename: "primes.ts",
+        code: `// Prime counting and primality testing using integer modulo
+export function isPrime(n: i32): i32 {
+  if (n < 2) return 0;
+  if (n == 2) return 1;
+  if (n % 2 == 0) return 0;
+
+  let d: i32 = 3;
+  while (d * d <= n) {
+    if (n % d == 0) {
+      return 0;
+    }
+    d += 2;
+  }
+  return 1;
+}
+
+export function countPrimes(limit: i32): i32 {
+  let count: i32 = 0;
+  for (let n: i32 = 2; n <= limit; n++) {
+    if (isPrime(n) == 1) {
+      count++;
+    }
+  }
+  return count;
+}
+
+export function main(): i32 {
+  console.log("Primes up to 50:");
+  for (let n: i32 = 2; n <= 50; n++) {
+    if (isPrime(n) == 1) {
+      console.log("  prime:", n);
+    }
+  }
+  const total: i32 = countPrimes(10000);
+  console.log("Total primes <= 10,000:", total);
+  return total;
+}`
+      },
+      {
+        id: "mandelbrot",
+        name: "Mandelbrot f64",
+        filename: "mandelbrot.ts",
+        code: `// Floating-point (f64) Mandelbrot escape-time fractal metrics
+export function mandelbrotEscape(cx: f64, cy: f64, maxIter: i32): i32 {
+  let zx: f64 = 0.0;
+  let zy: f64 = 0.0;
+  let iter: i32 = 0;
+
+  while (iter < maxIter) {
+    const zx2: f64 = zx * zx;
+    const zy2: f64 = zy * zy;
+    if (zx2 + zy2 > 4.0) {
+      return iter;
+    }
+    const nextZy: f64 = 2.0 * zx * zy + cy;
+    zx = zx2 - zy2 + cx;
+    zy = nextZy;
+    iter++;
+  }
+  return maxIter;
+}
+
+export function main(): i32 {
+  console.log("Sampling Mandelbrot set in f64 Wasm:");
+  let insideCount: i32 = 0;
+  const rows: i32 = 12;
+  const cols: i32 = 24;
+
+  for (let y: i32 = 0; y < rows; y++) {
+    const cy: f64 = -1.1 + (y * 2.2) / rows;
+    for (let x: i32 = 0; x < cols; x++) {
+      const cx: f64 = -2.0 + (x * 2.8) / cols;
+      const iters: i32 = mandelbrotEscape(cx, cy, 64);
+      if (iters == 64) {
+        insideCount++;
+      }
+    }
+  }
+  console.log("Points inside Mandelbrot boundary:", insideCount);
+  console.log("Escape at (-0.75, 0.1):", mandelbrotEscape(-0.75, 0.1, 100));
+  console.log("Escape at (0.35, 0.35):", mandelbrotEscape(0.35, 0.35, 100));
+  return insideCount;
+}`
+      },
+      {
+        id: "physics",
+        name: "Physics Math",
+        filename: "physics.ts",
+        code: `// Projectile & bouncing ball simulation using native Wasm f64.sqrt / f64.abs
+export function distance(x1: f64, y1: f64, x2: f64, y2: f64): f64 {
+  const dx: f64 = x2 - x1;
+  const dy: f64 = y2 - y1;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+export function simulateBounce(steps: i32): f64 {
+  let y: f64 = 10.0;
+  let vy: f64 = 0.0;
+  const dt: f64 = 0.1;
+  const gravity: f64 = -9.81;
+
+  for (let i: i32 = 0; i < steps; i++) {
+    vy = vy + gravity * dt;
+    y = y + vy * dt;
+    if (y < 0.0) {
+      y = 0.0;
+      vy = Math.abs(vy) * 0.8;
+      console.log("Bounce at step", i, "-> rebound vy =", vy);
+    }
+  }
+  return y;
+}
+
+export function main(): f64 {
+  const d: f64 = distance(0.0, 0.0, 3.0, 4.0);
+  console.log("Euclidean distance (3,4):", d);
+  const finalY: f64 = simulateBounce(45);
+  console.log("Final ball height:", finalY);
+  return finalY;
+}`
+      },
+      {
+        id: "memory",
+        name: "Linear Memory",
+        filename: "memory.ts",
+        code: `// Direct WebAssembly linear memory read/write operations (i32.store / i32.load)
+// String literals start at byte offset 0; scratch heap begins at offset 1024.
+export function writeArray(baseAddr: i32, count: i32): void {
+  for (let i: i32 = 0; i < count; i++) {
+    const addr: i32 = baseAddr + i * 4;
+    store32(addr, (i + 1) * 10);
+  }
+}
+
+export function sumArray(baseAddr: i32, count: i32): i32 {
+  let sum: i32 = 0;
+  for (let i: i32 = 0; i < count; i++) {
+    sum += load32(baseAddr + i * 4);
+  }
+  return sum;
+}
+
+export function main(): i32 {
+  const base: i32 = 1024;
+  const len: i32 = 8;
+  writeArray(base, len);
+
+  console.log("Memory cells [1024..1052]:");
+  for (let i: i32 = 0; i < len; i++) {
+    console.log("  addr", base + i * 4, "=", load32(base + i * 4));
+  }
+
+  const total: i32 = sumArray(base, len);
+  console.log("Sum stored in linear memory:", total);
+  return total;
+}`
+      }
+    ];
+
+    // =========================================================================
+    // 2. TYPESCRIPT-TO-WEBASSEMBLY COMPILER ENGINE
+    //    Lexer -> Recursive-Descent Parser -> Type Checker -> Binary & WAT Emitter
+    // =========================================================================
+    class CompileError extends Error {
+      constructor(message, line, col) {
+        super(line ? `Line ${line}:${col || 1} — ${message}` : message);
+        this.line = line;
+        this.col = col;
+      }
+    }
+
+    function tokenize(source) {
+      const tokens = [];
+      let i = 0;
+      let line = 1;
+      let col = 1;
+
+      const KEYWORDS = new Set([
+        "export", "function", "let", "const", "return",
+        "if", "else", "while", "for", "break", "continue",
+        "true", "false"
+      ]);
+
+      const TWO_CHAR = new Set([
+        "==", "!=", "<=", ">=", "&&", "||", "+=", "-=", "*=", "/=", "++", "--", "<<", ">>"
+      ]);
+
+      while (i < source.length) {
+        const ch = source[i];
+
+        // Whitespace
+        if (ch === " " || ch === "\t" || ch === "\r") {
+          i++; col++;
+          continue;
+        }
+        if (ch === "\n") {
+          i++; line++; col = 1;
+          continue;
+        }
+
+        // Line comment
+        if (ch === "/" && source[i + 1] === "/") {
+          while (i < source.length && source[i] !== "\n") {
+            i++; col++;
+          }
+          continue;
+        }
+
+        // Block comment
+        if (ch === "/" && source[i + 1] === "*") {
+          i += 2; col += 2;
+          while (i < source.length && !(source[i] === "*" && source[i + 1] === "/")) {
+            if (source[i] === "\n") { line++; col = 1; }
+            else { col++; }
+            i++;
+          }
+          i += 2; col += 2;
+          continue;
+        }
+
+        // String literal
+        if (ch === '"' || ch === "'") {
+          const quote = ch;
+          const startCol = col;
+          i++; col++;
+          let str = "";
+          while (i < source.length && source[i] !== quote) {
+            if (source[i] === "\\") {
+              i++; col++;
+              const esc = source[i];
+              if (esc === "n") str += "\n";
+              else if (esc === "t") str += "\t";
+              else if (esc === "\\") str += "\\";
+              else if (esc === quote) str += quote;
+              else str += esc || "";
+            } else {
+              if (source[i] === "\n") throw new CompileError("Unterminated string literal", line, startCol);
+              str += source[i];
+            }
+            i++; col++;
+          }
+          if (i >= source.length) throw new CompileError("Unterminated string literal", line, startCol);
+          i++; col++;
+          tokens.push({ type: "STRING", value: str, line, col: startCol });
+          continue;
+        }
+
+        // Number literal
+        if (/[0-9]/.test(ch) || (ch === "." && /[0-9]/.test(source[i + 1] || ""))) {
+          const startCol = col;
+          let numStr = "";
+          let isFloat = false;
+          while (i < source.length && /[0-9.]/.test(source[i])) {
+            if (source[i] === ".") {
+              if (isFloat) break;
+              isFloat = true;
+            }
+            numStr += source[i];
+            i++; col++;
+          }
+          tokens.push({
+            type: "NUMBER",
+            value: numStr,
+            isFloat,
+            line,
+            col: startCol
+          });
+          continue;
+        }
+
+        // Identifier / Keyword
+        if (/[a-zA-Z_$]/.test(ch)) {
+          const startCol = col;
+          let ident = "";
+          while (i < source.length && /[a-zA-Z0-9_$]/.test(source[i])) {
+            ident += source[i];
+            i++; col++;
+          }
+          tokens.push({
+            type: KEYWORDS.has(ident) ? "KEYWORD" : "IDENT",
+            value: ident,
+            line,
+            col: startCol
+          });
+          continue;
+        }
+
+        // Two-char operator
+        const pair = source.slice(i, i + 2);
+        if (TWO_CHAR.has(pair)) {
+          tokens.push({ type: "OP", value: pair, line, col });
+          i += 2; col += 2;
+          continue;
+        }
+
+        // Single-char punctuation / operator
+        if ("+-*/%<>=!&|^(){}[];,:.".includes(ch)) {
+          tokens.push({ type: "OP", value: ch, line, col });
+          i++; col++;
+          continue;
+        }
+
+        throw new CompileError(`Unexpected character '${ch}'`, line, col);
+      }
+
+      tokens.push({ type: "EOF", value: "", line, col });
+      return tokens;
+    }
+
+    function normalizeType(typeName, line, col) {
+      if (typeName === "i32" || typeName === "int") return "i32";
+      if (typeName === "f64" || typeName === "number" || typeName === "float") return "f64";
+      if (typeName === "boolean" || typeName === "bool") return "i32";
+      if (typeName === "void") return "void";
+      throw new CompileError(`Unsupported type '${typeName}'. Use i32, f64, number, boolean, or void.`, line, col);
+    }
+
+    function parse(tokens) {
+      let pos = 0;
+      const peek = (offset = 0) => tokens[Math.min(pos + offset, tokens.length - 1)];
+      const next = () => tokens[pos++];
+      const match = (type, value) => {
+        const t = peek();
+        if (t.type === type && (value === undefined || t.value === value)) {
+          pos++;
+          return t;
+        }
+        return null;
+      };
+      const expect = (type, value, msg) => {
+        const t = match(type, value);
+        if (!t) {
+          const cur = peek();
+          throw new CompileError(msg || `Expected '${value || type}', got '${cur.value || cur.type}'`, cur.line, cur.col);
+        }
+        return t;
+      };
+
+      const functions = [];
+
+      while (peek().type !== "EOF") {
+        let isExport = false;
+        if (match("KEYWORD", "export")) {
+          isExport = true;
+        }
+        expect("KEYWORD", "function", "Top-level declarations must be functions");
+        const nameTok = expect("IDENT", undefined, "Expected function name");
+        expect("OP", "(", "Expected '(' after function name");
+
+        const params = [];
+        if (!match("OP", ")")) {
+          do {
+            const pName = expect("IDENT", undefined, "Expected parameter name");
+            expect("OP", ":", "Expected ':' type annotation on parameter");
+            const pTypeTok = expect("IDENT", undefined, "Expected parameter type");
+            params.push({
+              name: pName.value,
+              type: normalizeType(pTypeTok.value, pTypeTok.line, pTypeTok.col)
+            });
+          } while (match("OP", ","));
+          expect("OP", ")", "Expected ')' after parameter list");
+        }
+
+        let returnType = "void";
+        if (match("OP", ":")) {
+          const rTypeTok = expect("IDENT", undefined, "Expected return type");
+          returnType = normalizeType(rTypeTok.value, rTypeTok.line, rTypeTok.col);
+        }
+
+        const body = parseBlock();
+        functions.push({
+          name: nameTok.value,
+          isExport,
+          params,
+          returnType,
+          body,
+          line: nameTok.line
+        });
+      }
+
+      return { functions };
+
+      function parseBlock() {
+        expect("OP", "{", "Expected '{'");
+        const stmts = [];
+        while (!(peek().type === "OP" && peek().value === "}")) {
+          if (peek().type === "EOF") {
+            throw new CompileError("Unexpected end of file inside block", peek().line, peek().col);
+          }
+          stmts.push(parseStatement());
+        }
+        expect("OP", "}", "Expected '}'");
+        return stmts;
+      }
+
+      function parseStatement() {
+        const t = peek();
+
+        if (t.type === "OP" && t.value === "{") {
+          return { kind: "Block", stmts: parseBlock(), line: t.line };
+        }
+
+        if (match("KEYWORD", "let") || match("KEYWORD", "const")) {
+          const decl = parseVarDecl();
+          match("OP", ";");
+          return decl;
+        }
+
+        if (match("KEYWORD", "return")) {
+          let value = null;
+          if (!(peek().type === "OP" && peek().value === ";") && !(peek().type === "OP" && peek().value === "}")) {
+            value = parseExpression();
+          }
+          match("OP", ";");
+          return { kind: "Return", value, line: t.line };
+        }
+
+        if (match("KEYWORD", "if")) {
+          expect("OP", "(", "Expected '(' after if");
+          const cond = parseExpression();
+          expect("OP", ")", "Expected ')' after condition");
+          const thenBranch = peek().value === "{" ? parseBlock() : [parseStatement()];
+          let elseBranch = null;
+          if (match("KEYWORD", "else")) {
+            elseBranch = peek().value === "{" ? parseBlock() : [parseStatement()];
+          }
+          return { kind: "If", cond, thenBranch, elseBranch, line: t.line };
+        }
+
+        if (match("KEYWORD", "while")) {
+          expect("OP", "(", "Expected '(' after while");
+          const cond = parseExpression();
+          expect("OP", ")", "Expected ')' after condition");
+          const body = peek().value === "{" ? parseBlock() : [parseStatement()];
+          return { kind: "While", cond, body, line: t.line };
+        }
+
+        if (match("KEYWORD", "for")) {
+          expect("OP", "(", "Expected '(' after for");
+          let init = null;
+          if (!match("OP", ";")) {
+            if (match("KEYWORD", "let") || match("KEYWORD", "const")) {
+              init = parseVarDecl();
+            } else {
+              init = { kind: "ExprStmt", expr: parseExpression(), line: peek().line };
+            }
+            expect("OP", ";", "Expected ';' in for loop");
+          }
+          let cond = null;
+          if (!match("OP", ";")) {
+            cond = parseExpression();
+            expect("OP", ";", "Expected ';' after for condition");
+          }
+          let step = null;
+          if (!match("OP", ")")) {
+            step = parseExpression();
+            expect("OP", ")", "Expected ')' after for clauses");
+          }
+          const body = peek().value === "{" ? parseBlock() : [parseStatement()];
+          return { kind: "For", init, cond, step, body, line: t.line };
+        }
+
+        if (match("KEYWORD", "break")) {
+          match("OP", ";");
+          return { kind: "Break", line: t.line };
+        }
+
+        if (match("KEYWORD", "continue")) {
+          match("OP", ";");
+          return { kind: "Continue", line: t.line };
+        }
+
+        const expr = parseExpression();
+        match("OP", ";");
+        return { kind: "ExprStmt", expr, line: t.line };
+      }
+
+      function parseVarDecl() {
+        const nameTok = expect("IDENT", undefined, "Expected variable name");
+        let declaredType = null;
+        if (match("OP", ":")) {
+          const typeTok = expect("IDENT", undefined, "Expected variable type");
+          declaredType = normalizeType(typeTok.value, typeTok.line, typeTok.col);
+        }
+        let init = null;
+        if (match("OP", "=")) {
+          init = parseExpression();
+        }
+        return {
+          kind: "VarDecl",
+          name: nameTok.value,
+          declaredType,
+          init,
+          line: nameTok.line,
+          col: nameTok.col
+        };
+      }
+
+      function parseExpression() {
+        return parseAssignment();
+      }
+
+      function parseAssignment() {
+        const left = parseLogicalOr();
+        const opTok = peek();
+        if (opTok.type === "OP" && ["=", "+=", "-=", "*=", "/="].includes(opTok.value)) {
+          next();
+          if (left.kind !== "Var") {
+            throw new CompileError("Left-hand side of assignment must be a variable", opTok.line, opTok.col);
+          }
+          const right = parseAssignment();
+          return { kind: "Assign", op: opTok.value, name: left.name, value: right, line: opTok.line };
+        }
+        return left;
+      }
+
+      function parseLogicalOr() {
+        let expr = parseLogicalAnd();
+        while (match("OP", "||")) {
+          expr = { kind: "Binary", op: "||", left: expr, right: parseLogicalAnd(), line: expr.line };
+        }
+        return expr;
+      }
+
+      function parseLogicalAnd() {
+        let expr = parseBitwiseOr();
+        while (match("OP", "&&")) {
+          expr = { kind: "Binary", op: "&&", left: expr, right: parseBitwiseOr(), line: expr.line };
+        }
+        return expr;
+      }
+
+      function parseBitwiseOr() {
+        let expr = parseBitwiseXor();
+        while (match("OP", "|")) {
+          expr = { kind: "Binary", op: "|", left: expr, right: parseBitwiseXor(), line: expr.line };
+        }
+        return expr;
+      }
+
+      function parseBitwiseXor() {
+        let expr = parseBitwiseAnd();
+        while (match("OP", "^")) {
+          expr = { kind: "Binary", op: "^", left: expr, right: parseBitwiseAnd(), line: expr.line };
+        }
+        return expr;
+      }
+
+      function parseBitwiseAnd() {
+        let expr = parseEquality();
+        while (match("OP", "&")) {
+          expr = { kind: "Binary", op: "&", left: expr, right: parseEquality(), line: expr.line };
+        }
+        return expr;
+      }
+
+      function parseEquality() {
+        let expr = parseRelational();
+        while (peek().type === "OP" && (peek().value === "==" || peek().value === "!=")) {
+          const op = next().value;
+          expr = { kind: "Binary", op, left: expr, right: parseRelational(), line: expr.line };
+        }
+        return expr;
+      }
+
+      function parseRelational() {
+        let expr = parseShift();
+        while (peek().type === "OP" && ["<", "<=", ">", ">="].includes(peek().value)) {
+          const op = next().value;
+          expr = { kind: "Binary", op, left: expr, right: parseShift(), line: expr.line };
+        }
+        return expr;
+      }
+
+      function parseShift() {
+        let expr = parseAdditive();
+        while (peek().type === "OP" && (peek().value === "<<" || peek().value === ">>")) {
+          const op = next().value;
+          expr = { kind: "Binary", op, left: expr, right: parseAdditive(), line: expr.line };
+        }
+        return expr;
+      }
+
+      function parseAdditive() {
+        let expr = parseMultiplicative();
+        while (peek().type === "OP" && (peek().value === "+" || peek().value === "-")) {
+          const op = next().value;
+          expr = { kind: "Binary", op, left: expr, right: parseMultiplicative(), line: expr.line };
+        }
+        return expr;
+      }
+
+      function parseMultiplicative() {
+        let expr = parseUnary();
+        while (peek().type === "OP" && (peek().value === "*" || peek().value === "/" || peek().value === "%")) {
+          const op = next().value;
+          expr = { kind: "Binary", op, left: expr, right: parseUnary(), line: expr.line };
+        }
+        return expr;
+      }
+
+      function parseUnary() {
+        const t = peek();
+        if (t.type === "OP" && (t.value === "-" || t.value === "!" || t.value === "++" || t.value === "--")) {
+          next();
+          const operand = parseUnary();
+          if ((t.value === "++" || t.value === "--") && operand.kind !== "Var") {
+            throw new CompileError("Invalid increment/decrement target", t.line, t.col);
+          }
+          return { kind: "Unary", op: t.value, operand, prefix: true, line: t.line };
+        }
+        return parsePostfix();
+      }
+
+      function parsePostfix() {
+        let expr = parsePrimary();
+        while (true) {
+          if (match("OP", "++") || match("OP", "--")) {
+            const op = tokens[pos - 1].value;
+            if (expr.kind !== "Var") {
+              throw new CompileError("Invalid postfix increment/decrement target", expr.line, 1);
+            }
+            expr = { kind: "Unary", op, operand: expr, prefix: false, line: expr.line };
+          } else if (match("OP", "(")) {
+            const args = [];
+            if (!match("OP", ")")) {
+              do {
+                args.push(parseExpression());
+              } while (match("OP", ","));
+              expect("OP", ")", "Expected ')' after arguments");
+            }
+            if (expr.kind !== "Var" && expr.kind !== "Member") {
+              throw new CompileError("Expression is not callable", expr.line, 1);
+            }
+            const callee = expr.kind === "Var" ? expr.name : `${expr.object}.${expr.prop}`;
+            expr = { kind: "Call", callee, args, line: expr.line };
+          } else if (match("OP", ".")) {
+            const prop = expect("IDENT", undefined, "Expected property name after '.'");
+            if (expr.kind !== "Var") {
+              throw new CompileError("Unsupported member access", prop.line, prop.col);
+            }
+            expr = { kind: "Member", object: expr.name, prop: prop.value, line: expr.line };
+          } else {
+            break;
+          }
+        }
+        return expr;
+      }
+
+      function parsePrimary() {
+        const t = peek();
+        if (match("NUMBER")) {
+          return {
+            kind: "Number",
+            value: Number(t.value),
+            isFloat: t.isFloat,
+            line: t.line
+          };
+        }
+        if (match("STRING")) {
+          return { kind: "String", value: t.value, line: t.line };
+        }
+        if (match("KEYWORD", "true")) {
+          return { kind: "Bool", value: 1, line: t.line };
+        }
+        if (match("KEYWORD", "false")) {
+          return { kind: "Bool", value: 0, line: t.line };
+        }
+        if (match("IDENT")) {
+          return { kind: "Var", name: t.value, line: t.line, col: t.col };
+        }
+        if (match("OP", "(")) {
+          const expr = parseExpression();
+          expect("OP", ")", "Expected ')'");
+          return expr;
+        }
+        throw new CompileError(`Unexpected token '${t.value || t.type}'`, t.line, t.col);
+      }
+    }
+
+    // LEB128 & IEEE-754 Binary Helpers
+    function encodeU32(value) {
+      const out = [];
+      let v = value >>> 0;
+      do {
+        let byte = v & 0x7f;
+        v >>>= 7;
+        if (v !== 0) byte |= 0x80;
+        out.push(byte);
+      } while (v !== 0);
+      return out;
+    }
+
+    function encodeS32(value) {
+      const out = [];
+      let v = value | 0;
+      while (true) {
+        const byte = v & 0x7f;
+        v >>= 7;
+        const done = (v === 0 && (byte & 0x40) === 0) || (v === -1 && (byte & 0x40) !== 0);
+        out.push(done ? byte : (byte | 0x80));
+        if (done) break;
+      }
+      return out;
+    }
+
+    function encodeF64(value) {
+      const buf = new ArrayBuffer(8);
+      new DataView(buf).setFloat64(0, value, true);
+      return Array.from(new Uint8Array(buf));
+    }
+
+    function encodeStr(str) {
+      const bytes = Array.from(new TextEncoder().encode(str));
+      return [...encodeU32(bytes.length), ...bytes];
+    }
+
+    function makeSection(id, payload) {
+      return [id, ...encodeU32(payload.length), ...payload];
+    }
+
+    const VALTYPE = { i32: 0x7f, f64: 0x7c };
+
+    function compileToWasm(source) {
+      const tokens = tokenize(source);
+      const ast = parse(tokens);
+
+      if (ast.functions.length === 0) {
+        throw new CompileError("No functions defined. Add at least one exported function.", 1, 1);
+      }
+
+      // Intern string literals into linear memory starting at byte 0
+      const stringTable = new Map();
+      const stringBytes = [];
+      const textEncoder = new TextEncoder();
+
+      function internString(str) {
+        if (stringTable.has(str)) return stringTable.get(str);
+        const offset = stringBytes.length;
+        const encoded = textEncoder.encode(str);
+        for (const b of encoded) stringBytes.push(b);
+        const entry = { offset, len: encoded.length };
+        stringTable.set(str, entry);
+        return entry;
+      }
+
+      // Built-in imported host functions (indices 0..3)
+      const IMPORTS = [
+        { module: "env", name: "log_i32", params: ["i32"], returnType: "void" },
+        { module: "env", name: "log_f64", params: ["f64"], returnType: "void" },
+        { module: "env", name: "log_str", params: ["i32", "i32"], returnType: "void" },
+        { module: "env", name: "log_flush", params: [], returnType: "void" }
+      ];
+
+      const funcIndexMap = new Map();
+      const funcSigMap = new Map();
+
+      ast.functions.forEach((fn, idx) => {
+        if (funcIndexMap.has(fn.name)) {
+          throw new CompileError(`Duplicate function '${fn.name}'`, fn.line, 1);
+        }
+        funcIndexMap.set(fn.name, IMPORTS.length + idx);
+        funcSigMap.set(fn.name, {
+          params: fn.params.map(p => p.type),
+          returnType: fn.returnType
+        });
+      });
+
+      // Deduplicate Wasm function signatures (Type section)
+      const typeList = [];
+      const typeKeyMap = new Map();
+      function getTypeIndex(params, returnType) {
+        const key = `${params.join(",")}->${returnType}`;
+        if (typeKeyMap.has(key)) return typeKeyMap.get(key);
+        const idx = typeList.length;
+        typeList.push({ params, returnType });
+        typeKeyMap.set(key, idx);
+        return idx;
+      }
+
+      const importTypeIndices = IMPORTS.map(imp => getTypeIndex(imp.params, imp.returnType));
+      const funcTypeIndices = ast.functions.map(fn =>
+        getTypeIndex(fn.params.map(p => p.type), fn.returnType)
+      );
+
+      // Compile each function body to Wasm bytecode AND human-readable WAT
+      const compiledBodies = ast.functions.map(fn => compileFunction(fn));
+
+      function compileFunction(fn) {
+        const locals = []; // extra locals beyond params
+        const scopes = [new Map()]; // name -> { idx, type }
+
+        fn.params.forEach((p, idx) => {
+          scopes[0].set(p.name, { idx, type: p.type });
+        });
+
+        function lookupVar(name, line) {
+          for (let s = scopes.length - 1; s >= 0; s--) {
+            if (scopes[s].has(name)) return scopes[s].get(name);
+          }
+          throw new CompileError(`Undefined variable '${name}'`, line, 1);
+        }
+
+        function declareVar(name, type, line) {
+          const current = scopes[scopes.length - 1];
+          if (current.has(name)) {
+            throw new CompileError(`Variable '${name}' already declared in this scope`, line, 1);
+          }
+          const idx = fn.params.length + locals.length;
+          locals.push(type);
+          const info = { idx, type };
+          current.set(name, info);
+          return info;
+        }
+
+        const code = [];
+        const watLines = [];
+        let indent = 2;
+        const controlStack = []; // entries: { kind: 'if'|'block'|'loop', breakLabel?: number, continueLabel?: number }
+
+        function emitByte(b) { code.push(b); }
+        function emitBytes(arr) { for (const b of arr) code.push(b); }
+        function emitWat(line) { watLines.push("  ".repeat(indent) + line); }
+
+        function findLoopTarget(isContinue, line) {
+          for (let i = controlStack.length - 1; i >= 0; i--) {
+            const c = controlStack[i];
+            if (isContinue && c.continueTarget) {
+              return controlStack.length - 1 - i;
+            }
+            if (!isContinue && c.breakTarget) {
+              return controlStack.length - 1 - i;
+            }
+          }
+          throw new CompileError(
+            isContinue ? "'continue' used outside of loop" : "'break' used outside of loop",
+            line,
+            1
+          );
+        }
+
+        function convertIfNeeded(fromType, toType, line) {
+          if (fromType === toType) return;
+          if (fromType === "i32" && toType === "f64") {
+            emitByte(0xb7); // f64.convert_i32_s
+            emitWat("f64.convert_i32_s");
+            return;
+          }
+          if (fromType === "f64" && toType === "i32") {
+            emitByte(0xaa); // i32.trunc_f64_s
+            emitWat("i32.trunc_f64_s");
+            return;
+          }
+          throw new CompileError(`Cannot convert '${fromType}' to '${toType}'`, line, 1);
+        }
+
+        function inferExprType(expr) {
+          switch (expr.kind) {
+            case "Number": return expr.isFloat ? "f64" : "i32";
+            case "Bool": return "i32";
+            case "String": return "str";
+            case "Var": return lookupVar(expr.name, expr.line).type;
+            case "Assign": return lookupVar(expr.name, expr.line).type;
+            case "Unary": {
+              if (expr.op === "!") return "i32";
+              return inferExprType(expr.operand);
+            }
+            case "Binary": {
+              if (["==", "!=", "<", "<=", ">", ">=", "&&", "||"].includes(expr.op)) return "i32";
+              const lt = inferExprType(expr.left);
+              const rt = inferExprType(expr.right);
+              return (lt === "f64" || rt === "f64") ? "f64" : "i32";
+            }
+            case "Call": {
+              if (expr.callee === "console.log") return "void";
+              if (expr.callee === "store32") return "void";
+              if (expr.callee === "load32") return "i32";
+              if (["Math.sqrt", "Math.abs", "Math.floor", "Math.ceil"].includes(expr.callee)) return "f64";
+              const sig = funcSigMap.get(expr.callee);
+              if (!sig) throw new CompileError(`Unknown function '${expr.callee}'`, expr.line, 1);
+              return sig.returnType;
+            }
+            default:
+              throw new CompileError(`Cannot infer type for expression '${expr.kind}'`, expr.line, 1);
+          }
+        }
+
+        function emitExpr(expr, expectedType = null) {
+          switch (expr.kind) {
+            case "Number": {
+              const target = expectedType || (expr.isFloat ? "f64" : "i32");
+              if (target === "f64") {
+                emitByte(0x44);
+                emitBytes(encodeF64(expr.value));
+                emitWat(`f64.const ${expr.value}`);
+                return "f64";
+              }
+              emitByte(0x41);
+              emitBytes(encodeS32(expr.value | 0));
+              emitWat(`i32.const ${expr.value | 0}`);
+              return "i32";
+            }
+
+            case "Bool": {
+              emitByte(0x41);
+              emitBytes(encodeS32(expr.value));
+              emitWat(`i32.const ${expr.value}`);
+              if (expectedType === "f64") {
+                convertIfNeeded("i32", "f64", expr.line);
+                return "f64";
+              }
+              return "i32";
+            }
+
+            case "Var": {
+              const v = lookupVar(expr.name, expr.line);
+              emitByte(0x20);
+              emitBytes(encodeU32(v.idx));
+              emitWat(`local.get $${expr.name}`);
+              if (expectedType && expectedType !== v.type) {
+                convertIfNeeded(v.type, expectedType, expr.line);
+                return expectedType;
+              }
+              return v.type;
+            }
+
+            case "Assign": {
+              const v = lookupVar(expr.name, expr.line);
+              if (expr.op === "=") {
+                emitExpr(expr.value, v.type);
+              } else {
+                const binOp = expr.op[0];
+                emitExpr({
+                  kind: "Binary",
+                  op: binOp,
+                  left: { kind: "Var", name: expr.name, line: expr.line },
+                  right: expr.value,
+                  line: expr.line
+                }, v.type);
+              }
+              emitByte(0x22); // local.tee (sets & leaves value on stack)
+              emitBytes(encodeU32(v.idx));
+              emitWat(`local.tee $${expr.name}`);
+              if (expectedType && expectedType !== v.type) {
+                convertIfNeeded(v.type, expectedType, expr.line);
+                return expectedType;
+              }
+              return v.type;
+            }
+
+            case "Unary": {
+              if (expr.op === "!") {
+                const t = emitExpr(expr.operand);
+                if (t === "f64") {
+                  emitByte(0x44); emitBytes(encodeF64(0));
+                  emitByte(0x61); // f64.eq
+                  emitWat("f64.const 0"); emitWat("f64.eq");
+                } else {
+                  emitByte(0x45); // i32.eqz
+                  emitWat("i32.eqz");
+                }
+                return "i32";
+              }
+              if (expr.op === "-") {
+                const t = expectedType || inferExprType(expr.operand);
+                if (t === "f64") {
+                  emitExpr(expr.operand, "f64");
+                  emitByte(0x9a); // f64.neg
+                  emitWat("f64.neg");
+                  return "f64";
+                } else {
+                  emitByte(0x41); emitBytes(encodeS32(0));
+                  emitWat("i32.const 0");
+                  emitExpr(expr.operand, "i32");
+                  emitByte(0x6b); // i32.sub
+                  emitWat("i32.sub");
+                  return "i32";
+                }
+              }
+              if (expr.op === "++" || expr.op === "--") {
+                const v = lookupVar(expr.operand.name, expr.line);
+                const delta = expr.op === "++" ? 1 : -1;
+                if (!expr.prefix) {
+                  // Postfix: push old value, update local
+                  emitByte(0x20); emitBytes(encodeU32(v.idx));
+                  emitWat(`local.get $${expr.operand.name}`);
+                }
+                emitByte(0x20); emitBytes(encodeU32(v.idx));
+                emitWat(`local.get $${expr.operand.name}`);
+                if (v.type === "f64") {
+                  emitByte(0x44); emitBytes(encodeF64(delta));
+                  emitByte(0xa0); // f64.add
+                  emitWat(`f64.const ${delta}`); emitWat("f64.add");
+                } else {
+                  emitByte(0x41); emitBytes(encodeS32(delta));
+                  emitByte(0x6a); // i32.add
+                  emitWat(`i32.const ${delta}`); emitWat("i32.add");
+                }
+                if (expr.prefix) {
+                  emitByte(0x22); emitBytes(encodeU32(v.idx));
+                  emitWat(`local.tee $${expr.operand.name}`);
+                } else {
+                  emitByte(0x21); emitBytes(encodeU32(v.idx));
+                  emitWat(`local.set $${expr.operand.name}`);
+                }
+                return v.type;
+              }
+              throw new CompileError(`Unsupported unary operator '${expr.op}'`, expr.line, 1);
+            }
+
+            case "Binary": {
+              if (expr.op === "&&" || expr.op === "||") {
+                emitExpr(expr.left, "i32");
+                if (expr.op === "&&") {
+                  emitByte(0x04); emitByte(0x7f); // if (result i32)
+                  emitWat("if (result i32)"); indent++;
+                  controlStack.push({ kind: "if" });
+                  emitExpr(expr.right, "i32");
+                  emitByte(0x41); emitBytes(encodeS32(0));
+                  emitByte(0x47); // i32.ne
+                  emitWat("i32.const 0"); emitWat("i32.ne");
+                  indent--; emitWat("else"); indent++;
+                  emitByte(0x05);
+                  emitByte(0x41); emitBytes(encodeS32(0));
+                  emitWat("i32.const 0");
+                  controlStack.pop();
+                  indent--; emitWat("end");
+                  emitByte(0x0b);
+                } else {
+                  emitByte(0x04); emitByte(0x7f); // if (result i32)
+                  emitWat("if (result i32)"); indent++;
+                  controlStack.push({ kind: "if" });
+                  emitByte(0x41); emitBytes(encodeS32(1));
+                  emitWat("i32.const 1");
+                  indent--; emitWat("else"); indent++;
+                  emitByte(0x05);
+                  emitExpr(expr.right, "i32");
+                  emitByte(0x41); emitBytes(encodeS32(0));
+                  emitByte(0x47); // i32.ne
+                  emitWat("i32.const 0"); emitWat("i32.ne");
+                  controlStack.pop();
+                  indent--; emitWat("end");
+                  emitByte(0x0b);
+                }
+                return "i32";
+              }
+
+              const lt = inferExprType(expr.left);
+              const rt = inferExprType(expr.right);
+              const isComparison = ["==", "!=", "<", "<=", ">", ">="].includes(expr.op);
+              const isBitwise = ["%", "&", "|", "^", "<<", ">>"].includes(expr.op);
+
+              let opType;
+              if (isBitwise) {
+                opType = "i32";
+              } else if (!isComparison && expectedType === "f64") {
+                opType = "f64";
+              } else {
+                opType = (lt === "f64" || rt === "f64") ? "f64" : "i32";
+              }
+
+              emitExpr(expr.left, opType);
+              emitExpr(expr.right, opType);
+
+              if (opType === "i32") {
+                const I32_OPS = {
+                  "+": [0x6a, "i32.add"],
+                  "-": [0x6b, "i32.sub"],
+                  "*": [0x6c, "i32.mul"],
+                  "/": [0x6d, "i32.div_s"],
+                  "%": [0x6f, "i32.rem_s"],
+                  "&": [0x71, "i32.and"],
+                  "|": [0x72, "i32.or"],
+                  "^": [0x73, "i32.xor"],
+                  "<<": [0x74, "i32.shl"],
+                  ">>": [0x75, "i32.shr_s"],
+                  "==": [0x46, "i32.eq"],
+                  "!=": [0x47, "i32.ne"],
+                  "<": [0x48, "i32.lt_s"],
+                  ">": [0x4a, "i32.gt_s"],
+                  "<=": [0x4c, "i32.le_s"],
+                  ">=": [0x4e, "i32.ge_s"]
+                };
+                const [opcode, mnem] = I32_OPS[expr.op];
+                emitByte(opcode);
+                emitWat(mnem);
+                const resType = "i32";
+                if (expectedType && expectedType !== resType) {
+                  convertIfNeeded(resType, expectedType, expr.line);
+                  return expectedType;
+                }
+                return resType;
+              } else {
+                const F64_OPS = {
+                  "+": [0xa0, "f64.add"],
+                  "-": [0xa1, "f64.sub"],
+                  "*": [0xa2, "f64.mul"],
+                  "/": [0xa3, "f64.div"],
+                  "==": [0x61, "f64.eq"],
+                  "!=": [0x62, "f64.ne"],
+                  "<": [0x63, "f64.lt"],
+                  ">": [0x64, "f64.gt"],
+                  "<=": [0x65, "f64.le"],
+                  ">=": [0x66, "f64.ge"]
+                };
+                const [opcode, mnem] = F64_OPS[expr.op];
+                emitByte(opcode);
+                emitWat(mnem);
+                const resType = isComparison ? "i32" : "f64";
+                if (expectedType && expectedType !== resType) {
+                  convertIfNeeded(resType, expectedType, expr.line);
+                  return expectedType;
+                }
+                return resType;
+              }
+            }
+
+            case "Call": {
+              if (expr.callee === "console.log") {
+                for (const arg of expr.args) {
+                  if (arg.kind === "String") {
+                    const { offset, len } = internString(arg.value);
+                    emitByte(0x41); emitBytes(encodeS32(offset));
+                    emitByte(0x41); emitBytes(encodeS32(len));
+                    emitByte(0x10); emitBytes(encodeU32(2)); // env.log_str
+                    emitWat(`i32.const ${offset}`);
+                    emitWat(`i32.const ${len}`);
+                    emitWat(`call $env.log_str ;; "${arg.value.replace(/"/g, '\\"')}"`);
+                  } else {
+                    const argType = emitExpr(arg);
+                    if (argType === "f64") {
+                      emitByte(0x10); emitBytes(encodeU32(1)); // env.log_f64
+                      emitWat("call $env.log_f64");
+                    } else {
+                      emitByte(0x10); emitBytes(encodeU32(0)); // env.log_i32
+                      emitWat("call $env.log_i32");
+                    }
+                  }
+                }
+                emitByte(0x10); emitBytes(encodeU32(3)); // env.log_flush
+                emitWat("call $env.log_flush");
+                return "void";
+              }
+
+              if (expr.callee === "store32") {
+                if (expr.args.length !== 2) {
+                  throw new CompileError("store32(addr, value) requires 2 arguments", expr.line, 1);
+                }
+                emitExpr(expr.args[0], "i32");
+                emitExpr(expr.args[1], "i32");
+                emitByte(0x36); emitByte(0x02); emitByte(0x00); // i32.store align=2 offset=0
+                emitWat("i32.store");
+                return "void";
+              }
+
+              if (expr.callee === "load32") {
+                if (expr.args.length !== 1) {
+                  throw new CompileError("load32(addr) requires 1 argument", expr.line, 1);
+                }
+                emitExpr(expr.args[0], "i32");
+                emitByte(0x28); emitByte(0x02); emitByte(0x00); // i32.load align=2 offset=0
+                emitWat("i32.load");
+                if (expectedType === "f64") {
+                  convertIfNeeded("i32", "f64", expr.line);
+                  return "f64";
+                }
+                return "i32";
+              }
+
+              const MATH_BUILTINS = {
+                "Math.abs": [0x99, "f64.abs"],
+                "Math.ceil": [0x9b, "f64.ceil"],
+                "Math.floor": [0x9c, "f64.floor"],
+                "Math.sqrt": [0x9f, "f64.sqrt"]
+              };
+              if (MATH_BUILTINS[expr.callee]) {
+                if (expr.args.length !== 1) {
+                  throw new CompileError(`${expr.callee}() requires 1 argument`, expr.line, 1);
+                }
+                emitExpr(expr.args[0], "f64");
+                const [opcode, mnem] = MATH_BUILTINS[expr.callee];
+                emitByte(opcode);
+                emitWat(mnem);
+                if (expectedType && expectedType !== "f64") {
+                  convertIfNeeded("f64", expectedType, expr.line);
+                  return expectedType;
+                }
+                return "f64";
+              }
+
+              const targetIdx = funcIndexMap.get(expr.callee);
+              const sig = funcSigMap.get(expr.callee);
+              if (targetIdx === undefined) {
+                throw new CompileError(`Unknown function '${expr.callee}'`, expr.line, 1);
+              }
+              if (expr.args.length !== sig.params.length) {
+                throw new CompileError(
+                  `Function '${expr.callee}' expects ${sig.params.length} arguments, got ${expr.args.length}`,
+                  expr.line,
+                  1
+                );
+              }
+              for (let i = 0; i < expr.args.length; i++) {
+                emitExpr(expr.args[i], sig.params[i]);
+              }
+              emitByte(0x10);
+              emitBytes(encodeU32(targetIdx));
+              emitWat(`call $${expr.callee}`);
+
+              if (expectedType && sig.returnType !== "void" && expectedType !== sig.returnType) {
+                convertIfNeeded(sig.returnType, expectedType, expr.line);
+                return expectedType;
+              }
+              return sig.returnType;
+            }
+
+            default:
+              throw new CompileError(`Unsupported expression '${expr.kind}'`, expr.line, 1);
+          }
+        }
+
+        function emitBlockStmts(stmts) {
+          scopes.push(new Map());
+          for (const stmt of stmts) {
+            emitStmt(stmt);
+          }
+          scopes.pop();
+        }
+
+        function emitStmt(stmt) {
+          switch (stmt.kind) {
+            case "Block":
+              emitBlockStmts(stmt.stmts);
+              break;
+
+            case "VarDecl": {
+              let varType = stmt.declaredType;
+              if (!varType) {
+                if (!stmt.init) {
+                  throw new CompileError(`Variable '${stmt.name}' needs a type annotation or initializer`, stmt.line, 1);
+                }
+                varType = inferExprType(stmt.init);
+              }
+              const info = declareVar(stmt.name, varType, stmt.line);
+              if (stmt.init) {
+                emitExpr(stmt.init, varType);
+                emitByte(0x21); // local.set
+                emitBytes(encodeU32(info.idx));
+                emitWat(`local.set $${stmt.name}`);
+              }
+              break;
+            }
+
+            case "ExprStmt": {
+              const t = emitExpr(stmt.expr);
+              if (t !== "void") {
+                emitByte(0x1a); // drop
+                emitWat("drop");
+              }
+              break;
+            }
+
+            case "Return": {
+              if (fn.returnType === "void") {
+                if (stmt.value) {
+                  throw new CompileError(`Void function '${fn.name}' cannot return a value`, stmt.line, 1);
+                }
+              } else {
+                if (!stmt.value) {
+                  throw new CompileError(`Function '${fn.name}' must return a '${fn.returnType}'`, stmt.line, 1);
+                }
+                emitExpr(stmt.value, fn.returnType);
+              }
+              emitByte(0x0f); // return
+              emitWat("return");
+              break;
+            }
+
+            case "If": {
+              emitExpr(stmt.cond, "i32");
+              emitByte(0x04); emitByte(0x40); // if void
+              emitWat("if"); indent++;
+              controlStack.push({ kind: "if" });
+              emitBlockStmts(stmt.thenBranch);
+              if (stmt.elseBranch) {
+                indent--; emitWat("else"); indent++;
+                emitByte(0x05);
+                emitBlockStmts(stmt.elseBranch);
+              }
+              controlStack.pop();
+              indent--; emitWat("end");
+              emitByte(0x0b);
+              break;
+            }
+
+            case "While": {
+              // block (break target) -> loop (continue target)
+              emitByte(0x02); emitByte(0x40);
+              emitWat("block"); indent++;
+              controlStack.push({ kind: "block", breakTarget: true });
+
+              emitByte(0x03); emitByte(0x40);
+              emitWat("loop"); indent++;
+              controlStack.push({ kind: "loop", continueTarget: true });
+
+              emitExpr(stmt.cond, "i32");
+              emitByte(0x45); // i32.eqz
+              emitByte(0x0d); emitBytes(encodeU32(1)); // br_if outer block
+              emitWat("i32.eqz");
+              emitWat("br_if 1");
+
+              emitBlockStmts(stmt.body);
+
+              emitByte(0x0c); emitBytes(encodeU32(0)); // br loop
+              emitWat("br 0");
+
+              controlStack.pop();
+              indent--; emitWat("end");
+              emitByte(0x0b);
+
+              controlStack.pop();
+              indent--; emitWat("end");
+              emitByte(0x0b);
+              break;
+            }
+
+            case "For": {
+              scopes.push(new Map());
+              if (stmt.init) emitStmt(stmt.init);
+
+              // outer block (break) -> loop -> inner block (continue jumps to step)
+              emitByte(0x02); emitByte(0x40);
+              emitWat("block"); indent++;
+              controlStack.push({ kind: "block", breakTarget: true });
+
+              emitByte(0x03); emitByte(0x40);
+              emitWat("loop"); indent++;
+              controlStack.push({ kind: "loop" });
+
+              if (stmt.cond) {
+                emitExpr(stmt.cond, "i32");
+                emitByte(0x45); // i32.eqz
+                emitByte(0x0d); emitBytes(encodeU32(1)); // br_if outer block
+                emitWat("i32.eqz");
+                emitWat("br_if 1");
+              }
+
+              emitByte(0x02); emitByte(0x40);
+              emitWat("block"); indent++;
+              controlStack.push({ kind: "block", continueTarget: true });
+
+              emitBlockStmts(stmt.body);
+
+              controlStack.pop(); // inner block
+              indent--; emitWat("end");
+              emitByte(0x0b);
+
+              if (stmt.step) {
+                const st = emitExpr(stmt.step);
+                if (st !== "void") {
+                  emitByte(0x1a);
+                  emitWat("drop");
+                }
+              }
+
+              emitByte(0x0c); emitBytes(encodeU32(0)); // br loop
+              emitWat("br 0");
+
+              controlStack.pop(); // loop
+              indent--; emitWat("end");
+              emitByte(0x0b);
+
+              controlStack.pop(); // outer block
+              indent--; emitWat("end");
+              emitByte(0x0b);
+
+              scopes.pop();
+              break;
+            }
+
+            case "Break": {
+              const depth = findLoopTarget(false, stmt.line);
+              emitByte(0x0c); emitBytes(encodeU32(depth));
+              emitWat(`br ${depth} ;; break`);
+              break;
+            }
+
+            case "Continue": {
+              const depth = findLoopTarget(true, stmt.line);
+              emitByte(0x0c); emitBytes(encodeU32(depth));
+              emitWat(`br ${depth} ;; continue`);
+              break;
+            }
+          }
+        }
+
+        emitBlockStmts(fn.body);
+
+        // Default implicit return safety for non-void functions (unreachable if all paths return)
+        if (fn.returnType === "i32") {
+          emitByte(0x41); emitBytes(encodeS32(0));
+          emitWat("i32.const 0");
+        } else if (fn.returnType === "f64") {
+          emitByte(0x44); emitBytes(encodeF64(0));
+          emitWat("f64.const 0");
+        }
+        emitByte(0x0b); // end function
+
+        // Group local declarations by consecutive identical types for compact Wasm encoding
+        const localGroups = [];
+        for (const t of locals) {
+          if (localGroups.length > 0 && localGroups[localGroups.length - 1].type === t) {
+            localGroups[localGroups.length - 1].count++;
+          } else {
+            localGroups.push({ count: 1, type: t });
+          }
+        }
+
+        const bodyBytes = [
+          ...encodeU32(localGroups.length),
+          ...localGroups.flatMap(g => [...encodeU32(g.count), VALTYPE[g.type]]),
+          ...code
+        ];
+
+        const paramWat = fn.params.map(p => `(param $${p.name} ${p.type})`).join(" ");
+        const resultWat = fn.returnType !== "void" ? `(result ${fn.returnType})` : "";
+        const localWat = locals.length
+          ? "    " + locals.map((t, i) => `(local $loc${fn.params.length + i} ${t})`).join(" ") + "\n"
+          : "";
+        const exportWat = fn.isExport ? `(export "${fn.name}") ` : "";
+        const wat = `  (func $${fn.name} ${exportWat}${paramWat} ${resultWat}\n${localWat}${watLines.join("\n")}\n  )`;
+
+        return { bodyBytes, wat };
+      }
+
+      // Build Binary Wasm Sections
+      // 1. Type Section
+      const typePayload = [
+        ...encodeU32(typeList.length),
+        ...typeList.flatMap(sig => [
+          0x60,
+          ...encodeU32(sig.params.length),
+          ...sig.params.map(t => VALTYPE[t]),
+          ...(sig.returnType === "void" ? [0x00] : [0x01, VALTYPE[sig.returnType]])
+        ])
+      ];
+
+      // 2. Import Section
+      const importPayload = [
+        ...encodeU32(IMPORTS.length),
+        ...IMPORTS.flatMap((imp, idx) => [
+          ...encodeStr(imp.module),
+          ...encodeStr(imp.name),
+          0x00, // func import kind
+          ...encodeU32(importTypeIndices[idx])
+        ])
+      ];
+
+      // 3. Function Section
+      const funcPayload = [
+        ...encodeU32(ast.functions.length),
+        ...funcTypeIndices.flatMap(tIdx => encodeU32(tIdx))
+      ];
+
+      // 5. Memory Section (1 page = 64 KiB)
+      const memoryPayload = [0x01, 0x00, 0x01];
+
+      // 7. Export Section
+      const exportsList = [];
+      ast.functions.forEach((fn, idx) => {
+        if (fn.isExport) {
+          exportsList.push({
+            name: fn.name,
+            kind: 0x00,
+            index: IMPORTS.length + idx,
+            params: fn.params,
+            returnType: fn.returnType
+          });
+        }
+      });
+      // Always export linear memory
+      exportsList.push({ name: "memory", kind: 0x02, index: 0 });
+
+      const exportPayload = [
+        ...encodeU32(exportsList.length),
+        ...exportsList.flatMap(ex => [
+          ...encodeStr(ex.name),
+          ex.kind,
+          ...encodeU32(ex.index)
+        ])
+      ];
+
+      // 10. Code Section
+      const codePayload = [
+        ...encodeU32(compiledBodies.length),
+        ...compiledBodies.flatMap(b => [
+          ...encodeU32(b.bodyBytes.length),
+          ...b.bodyBytes
+        ])
+      ];
+
+      // 11. Data Section (if strings exist)
+      const sections = [
+        ...makeSection(1, typePayload),
+        ...makeSection(2, importPayload),
+        ...makeSection(3, funcPayload),
+        ...makeSection(5, memoryPayload),
+        ...makeSection(7, exportPayload),
+        ...makeSection(10, codePayload)
+      ];
+
+      if (stringBytes.length > 0) {
+        const dataPayload = [
+          0x01, // 1 active segment
+          0x00, // memory index 0
+          0x41, 0x00, 0x0b, // i32.const 0, end
+          ...encodeU32(stringBytes.length),
+          ...stringBytes
+        ];
+        sections.push(...makeSection(11, dataPayload));
+      }
+
+      const wasmBinary = new Uint8Array([
+        0x00, 0x61, 0x73, 0x6d, // \0asm
+        0x01, 0x00, 0x00, 0x00, // version 1
+        ...sections
+      ]);
+
+      // Assemble full WAT module text
+      const importWat = IMPORTS.map(imp => {
+        const p = imp.params.map(t => `(param ${t})`).join(" ");
+        return `  (import "${imp.module}" "${imp.name}" (func $env.${imp.name} ${p}))`;
+      }).join("\n");
+
+      const dataWat = stringBytes.length > 0
+        ? `\n  (data (i32.const 0) "${Array.from(stringTable.keys()).map(s => s.replace(/\n/g, "\\n")).join("")}")`
+        : "";
+
+      const fullWat = `(module\n${importWat}\n  (memory (export "memory") 1)\n\n${compiledBodies.map(b => b.wat).join("\n\n")}${dataWat}\n)`;
+
+      return {
+        wasmBinary,
+        wat: fullWat,
+        exports: exportsList.filter(e => e.kind === 0x00)
+      };
+    }
+
+    // =========================================================================
+    // 3. IDE UI & INTERACTION CONTROLLER
+    // =========================================================================
+    const codeInput = document.getElementById("codeInput");
+    const codeHighlight = document.getElementById("codeHighlight");
+    const lineNumbers = document.getElementById("lineNumbers");
+    const cursorPos = document.getElementById("cursorPos");
+    const activeFilename = document.getElementById("activeFilename");
+    const examplePills = document.getElementById("examplePills");
+    const runBtn = document.getElementById("runBtn");
+    const clearConsoleBtn = document.getElementById("clearConsoleBtn");
+    const downloadWasmBtn = document.getElementById("downloadWasmBtn");
+    const compileStatus = document.getElementById("compileStatus");
+    const metricsBadge = document.getElementById("metricsBadge");
+    const consoleOutput = document.getElementById("consoleOutput");
+    const watViewer = document.getElementById("watViewer");
+    const hexViewer = document.getElementById("hexViewer");
+    const metaSize = document.getElementById("metaSize");
+    const metaCompileTime = document.getElementById("metaCompileTime");
+    const metaValid = document.getElementById("metaValid");
+    const exportRunner = document.getElementById("exportRunner");
+    const exportList = document.getElementById("exportList");
+
+    let currentExampleId = EXAMPLES[0].id;
+    let lastCompiledWasm = null;
+    let lastInstance = null;
+    let logBuffer = [];
+
+    // Lightweight TypeScript syntax highlighter
+    function highlightTS(code) {
+      const escaped = code
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+      const tokenRegex = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:export|function|let|const|return|if|else|while|for|break|continue|true|false)\b|\b(?:i32|f64|number|boolean|bool|void|Math|console)\b|\b\d+(?:\.\d+)?\b)/g;
+
+      return escaped.replace(tokenRegex, (match) => {
+        if (match.startsWith("//") || match.startsWith("/*")) {
+          return `<span class="tok-com">${match}</span>`;
+        }
+        if (match.startsWith('"') || match.startsWith("'")) {
+          return `<span class="tok-str">${match}</span>`;
+        }
+        if (/^(export|function|let|const|return|if|else|while|for|break|continue|true|false)$/.test(match)) {
+          return `<span class="tok-kw">${match}</span>`;
+        }
+        if (/^(i32|f64|number|boolean|bool|void|Math|console)$/.test(match)) {
+          return `<span class="tok-type">${match}</span>`;
+        }
+        if (/^\d/.test(match)) {
+          return `<span class="tok-num">${match}</span>`;
+        }
+        return match;
+      }) + "\n";
+    }
+
+    function updateEditorDecorations() {
+      const val = codeInput.value;
+      codeHighlight.innerHTML = highlightTS(val);
+
+      const lines = val.split("\n").length;
+      let nums = "";
+      for (let i = 1; i <= lines; i++) {
+        nums += i + "\n";
+      }
+      lineNumbers.textContent = nums;
+    }
+
+    function updateCursorPosition() {
+      const pos = codeInput.selectionStart;
+      const before = codeInput.value.slice(0, pos);
+      const lines = before.split("\n");
+      const ln = lines.length;
+      const col = lines[lines.length - 1].length + 1;
+      cursorPos.textContent = `Ln ${ln}, Col ${col}`;
+    }
+
+    function syncScroll() {
+      codeHighlight.scrollTop = codeInput.scrollTop;
+      codeHighlight.scrollLeft = codeInput.scrollLeft;
+      lineNumbers.scrollTop = codeInput.scrollTop;
+    }
+
+    function appendConsole(kind, text) {
+      const empty = consoleOutput.querySelector(".console-empty");
+      if (empty) empty.remove();
+
+      const row = document.createElement("div");
+      row.className = `log-entry log-${kind}`;
+
+      const prefix = document.createElement("span");
+      prefix.className = "log-prefix";
+      prefix.textContent = kind === "error" ? "ERR" : kind === "result" ? "RET" : kind === "info" ? "SYS" : "›";
+
+      const msg = document.createElement("span");
+      msg.textContent = text;
+
+      row.appendChild(prefix);
+      row.appendChild(msg);
+      consoleOutput.appendChild(row);
+      consoleOutput.scrollTop = consoleOutput.scrollHeight;
+    }
+
+    function formatHexDump(bytes) {
+      const lines = [];
+      for (let i = 0; i < bytes.length; i += 16) {
+        const offset = i.toString(16).padStart(6, "0");
+        const slice = bytes.slice(i, i + 16);
+        const hex = Array.from(slice).map(b => b.toString(16).padStart(2, "0")).join(" ");
+        const ascii = Array.from(slice).map(b => (b >= 32 && b <= 126) ? String.fromCharCode(b) : ".").join("");
+        lines.push(`${offset}  ${hex.padEnd(47, " ")}  |${ascii}|`);
+      }
+      return lines.join("\n");
+    }
+
+    function renderExportRunner(exportsMeta, instance) {
+      if (!exportsMeta.length) {
+        exportRunner.style.display = "none";
+        return;
+      }
+      exportRunner.style.display = "block";
+      exportList.innerHTML = "";
+
+      for (const fn of exportsMeta) {
+        const row = document.createElement("div");
+        row.className = "export-row";
+
+        const sig = document.createElement("span");
+        sig.className = "export-sig";
+        sig.textContent = `${fn.name}(${fn.params.map(p => `${p.name}: ${p.type}`).join(", ")})`;
+        row.appendChild(sig);
+
+        const inputs = fn.params.map((p, idx) => {
+          const inp = document.createElement("input");
+          inp.type = "number";
+          inp.step = p.type === "f64" ? "any" : "1";
+          inp.value = p.type === "f64" ? "1.0" : (idx === 0 ? "10" : "2");
+          inp.className = "export-arg-input";
+          inp.title = `${p.name}: ${p.type}`;
+          row.appendChild(inp);
+          return inp;
+        });
+
+        const btn = document.createElement("button");
+        btn.className = "export-call-btn";
+        btn.textContent = "Call";
+        row.appendChild(btn);
+
+        const retSpan = document.createElement("span");
+        retSpan.className = "export-ret";
+        row.appendChild(retSpan);
+
+        btn.addEventListener("click", () => {
+          logBuffer = [];
+          const args = inputs.map((inp, idx) => {
+            const val = Number(inp.value || 0);
+            return fn.params[idx].type === "i32" ? (val | 0) : val;
+          });
+          const t0 = performance.now();
+          const res = instance.exports[fn.name](...args);
+          const dt = (performance.now() - t0).toFixed(3);
+          const formatted = res === undefined ? "void" : res;
+          retSpan.textContent = `=> ${formatted} (${dt}ms)`;
+          appendConsole("result", `${fn.name}(${args.join(", ")}) => ${formatted} [${dt} ms]`);
+        });
+
+        exportList.appendChild(row);
+      }
+    }
+
+    async function compileAndRun() {
+      consoleOutput.innerHTML = "";
+      logBuffer = [];
+
+      const tCompileStart = performance.now();
+      let compiled;
+      try {
+        compiled = compileToWasm(codeInput.value);
+      } catch (err) {
+        compileStatus.textContent = "Compile Error";
+        compileStatus.className = "status-pill err";
+        downloadWasmBtn.disabled = true;
+        appendConsole("error", err.message);
+        return;
+      }
+      const compileTimeMs = (performance.now() - tCompileStart).toFixed(2);
+
+      lastCompiledWasm = compiled.wasmBinary;
+      downloadWasmBtn.disabled = false;
+
+      const isValid = WebAssembly.validate(compiled.wasmBinary);
+      compileStatus.textContent = `Compiled in ${compileTimeMs}ms`;
+      compileStatus.className = "status-pill ok";
+      metricsBadge.textContent = `${compiled.wasmBinary.length} bytes`;
+
+      watViewer.textContent = compiled.wat;
+      hexViewer.textContent = formatHexDump(compiled.wasmBinary);
+      metaSize.textContent = `${compiled.wasmBinary.length} B`;
+      metaCompileTime.textContent = `${compileTimeMs} ms`;
+      metaValid.textContent = isValid ? "Valid Wasm 1.0" : "Invalid";
+
+      appendConsole(
+        "info",
+        `Compiled ${compiled.wasmBinary.length} bytes in ${compileTimeMs} ms • WebAssembly.validate() = ${isValid}`
+      );
+
+      let wasmMemory = null;
+      const decoder = new TextDecoder();
+
+      const importObject = {
+        env: {
+          log_i32(val) {
+            logBuffer.push(String(val));
+          },
+          log_f64(val) {
+            const rounded = Number.isInteger(val) ? val : Number(val.toFixed(6));
+            logBuffer.push(String(rounded));
+          },
+          log_str(ptr, len) {
+            if (!wasmMemory) return;
+            const bytes = new Uint8Array(wasmMemory.buffer, ptr, len);
+            logBuffer.push(decoder.decode(bytes));
+          },
+          log_flush() {
+            appendConsole("stdout", logBuffer.join(" "));
+            logBuffer = [];
+          }
+        }
+      };
+
+      try {
+        const { instance } = await WebAssembly.instantiate(compiled.wasmBinary, importObject);
+        wasmMemory = instance.exports.memory;
+        lastInstance = instance;
+
+        renderExportRunner(compiled.exports, instance);
+
+        if (typeof instance.exports.main === "function") {
+          const tExecStart = performance.now();
+          const result = instance.exports.main();
+          const execMs = (performance.now() - tExecStart).toFixed(3);
+          const display = result === undefined ? "void" : result;
+          appendConsole("result", `main() returned ${display} (executed in ${execMs} ms)`);
+        } else {
+          appendConsole("info", "Module instantiated. No exported main() found — use the Export Runner below.");
+        }
+      } catch (runtimeErr) {
+        appendConsole("error", `Wasm Runtime Error: ${runtimeErr.message}`);
+      }
+    }
+
+    function loadExample(exampleId) {
+      const ex = EXAMPLES.find(e => e.id === exampleId) || EXAMPLES[0];
+      currentExampleId = ex.id;
+      activeFilename.textContent = ex.filename;
+      codeInput.value = ex.code;
+
+      document.querySelectorAll(".example-pill").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.id === ex.id);
+      });
+
+      updateEditorDecorations();
+      updateCursorPosition();
+      compileAndRun();
+    }
+
+    // Build Example Pills
+    EXAMPLES.forEach(ex => {
+      const btn = document.createElement("button");
+      btn.className = "example-pill";
+      btn.type = "button";
+      btn.dataset.id = ex.id;
+      btn.textContent = ex.name;
+      btn.addEventListener("click", () => loadExample(ex.id));
+      examplePills.appendChild(btn);
+    });
+
+    // Output Tab Switching
+    document.getElementById("outputTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab-btn");
+      if (!btn) return;
+      const tab = btn.dataset.tab;
+      document.querySelectorAll("#outputTabs .tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === `panel-${tab}`));
+    });
+
+    // Editor Events (Tab indentation, Ctrl/Cmd+Enter run, scroll sync)
+    codeInput.addEventListener("input", () => {
+      updateEditorDecorations();
+      updateCursorPosition();
+    });
+    codeInput.addEventListener("scroll", syncScroll);
+    codeInput.addEventListener("click", updateCursorPosition);
+    codeInput.addEventListener("keyup", updateCursorPosition);
+
+    codeInput.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        compileAndRun();
+        return;
+      }
+      if (e.key === "Tab") {
+        e.preventDefault();
+        const start = codeInput.selectionStart;
+        const end = codeInput.selectionEnd;
+        const val = codeInput.value;
+        codeInput.value = val.slice(0, start) + "  " + val.slice(end);
+        codeInput.selectionStart = codeInput.selectionEnd = start + 2;
+        updateEditorDecorations();
+        updateCursorPosition();
+      }
+    });
+
+    runBtn.addEventListener("click", compileAndRun);
+
+    clearConsoleBtn.addEventListener("click", () => {
+      consoleOutput.innerHTML = `<div class="console-empty">Console cleared.</div>`;
+    });
+
+    downloadWasmBtn.addEventListener("click", () => {
+      if (!lastCompiledWasm) return;
+      const blob = new Blob([lastCompiledWasm], { type: "application/wasm" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = activeFilename.textContent.replace(/\.ts$/, ".wasm");
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Initialize IDE with the first example
+    loadExample(EXAMPLES[0].id);
+  </script>
+</body>
+</html>
